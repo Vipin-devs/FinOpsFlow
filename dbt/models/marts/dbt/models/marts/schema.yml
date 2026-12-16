@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_focus_billing
+    description: "Cleaned and standardized FOCUS 1.0 billing staging view"
+    columns:
+      - name: charge_id
+        tests:
+          - unique
+          - not_null
+      - name: provider_name
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['AWS', 'Azure']
+      - name: service_category
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Compute', 'Database', 'Storage', 'Containers', 'Networking', 'Serverless', 'Other']
+      - name: billed_cost
+        tests:
+          - not_null
+
+  - name: mart_daily_cloud_spend
+    description: "Unified multi-cloud daily spend mart grouped by Day, Provider, Account, and ServiceCategory"
+    columns:
+      - name: charge_date
+        tests:
+          - not_null
+      - name: total_billed_cost_usd
+        tests:
+          - not_null

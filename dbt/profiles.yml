@@ -1,0 +1,7 @@
+finops_flow_profile:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: '../data/finops_warehouse.duckdb'
+      threads: 2

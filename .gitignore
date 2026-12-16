@@ -18,3 +18,7 @@ dbt/target/
 dbt/dbt_packages/
 dbt/logs/
 Thumbs.db
+dbt/target/
+dbt/logs/
+*.duckdb
+*.duckdb.wal
