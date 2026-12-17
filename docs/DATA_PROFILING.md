@@ -72,4 +72,12 @@ File: data/raw/azure_billing_raw.csv
 File: data/processed/azure_billing_clean.parquet
 
 ### Validation
-Pending final missing-value verification.
+Final validation completed successfully.
+
+- Total columns: 10
+- Total missing values: 0
+- Missing CostInBillingCurrency: 0
+- Missing MeterCategory: 0
+- Duplicate rows: 0
+- Negative billing costs: 0
+Status: All final validation checks passed.
