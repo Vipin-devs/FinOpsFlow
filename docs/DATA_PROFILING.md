@@ -56,3 +56,14 @@ Generated automatically by `src/ingestion/profile_raw_billing.py` prior to missi
 2. **Null Monetary Cost Handling:** Drop rows where `UnblendedCost` or `CostInBillingCurrency` is `NaN`, logging exact dropped row counts for financial reconciliation.
 3. **Negative Cost Quarantine:** Separate negative cost rows (`< 0`) into an audit/credits log rather than silently corrupting positive usage aggregations.
 4. **Non-Critical Categorical Nulls:** Impute missing `product/region` or `MeterCategory` with `'unspecified'` so valid spend rows are preserved.
+4. Azure Parquet Data Quality Validation
+
+The cleaned Azure billing dataset was validated successfully.
+
+- Total clean rows: 49,398
+- Output format: Parquet
+- Missing CostInBillingCurrency values: 0
+- Negative cost values: 0
+- Missing MeterCategory values: 0
+
+All Azure data quality checks passed successfully.
