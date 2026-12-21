@@ -1,0 +1,84 @@
+"""
+app.py
+FinOpsFlow Interactive Multi-Cloud Cost Analytics Dashboard.
+Reads unified FOCUS 1.0 marts and flagged cost anomalies from DuckDB.
+"""
+
+import os
+import duckdb
+import pandas as pd
+import streamlit as st
+
+st.set_page_config(page_title="FinOpsFlow Dashboard", page_icon="📊", layout="wide")
+
+DB_PATH = os.path.join("data", "finops_warehouse.duckdb")
+
+
+@st.cache_data(ttl=60)
+def load_table(query: str) -> pd.DataFrame:
+    if not os.path.exists(DB_PATH):
+        return pd.DataFrame()
+    con = duckdb.connect(DB_PATH, read_only=True)
+    df = con.execute(query).df()
+    con.close()
+    return df
+
+
+st.title("FinOpsFlow — Multi-Cloud Cost & Anomaly Engine")
+st.caption("Unified AWS & Azure Spend Analytics powered by FOCUS 1.0, DuckDB, and dbt")
+
+if not os.path.exists(DB_PATH):
+    st.error(f"DuckDB warehouse not found at `{DB_PATH}`. Run your ingestion and dbt pipeline first.")
+    st.stop()
+
+# Load core datasets
+daily_df = load_table("SELECT * FROM mart_daily_cloud_spend ORDER BY charge_date")
+cat_df = load_table("SELECT * FROM mart_service_category_summary ORDER BY total_billed_usd DESC")
+anom_df = load_table("SELECT * FROM fact_cost_anomalies ORDER BY ABS(z_score) DESC")
+
+# Sidebar filters
+st.sidebar.header("Filters")
+providers = sorted(daily_df["provider_name"].unique().tolist()) if not daily_df.empty else []
+selected_providers = st.sidebar.multiselect("Cloud Provider", providers, default=providers)
+
+if selected_providers and not daily_df.empty:
+    filtered_daily = daily_df[daily_df["provider_name"].isin(selected_providers)]
+else:
+    filtered_daily = daily_df
+
+# KPI Row
+total_billed = filtered_daily["total_billed_cost_usd"].sum() if not filtered_daily.empty else 0.0
+total_effective = filtered_daily["total_effective_cost_usd"].sum() if not filtered_daily.empty else 0.0
+total_anomalies = len(anom_df) if not anom_df.empty else 0
+
+col1, col2, col3 = st.columns(3)
+col1.metric("Total Billed Spend (USD)", f"${total_billed:,.2f}")
+col2.metric("Total Effective Spend (USD)", f"${total_effective:,.2f}")
+col3.metric("Flagged Cost Anomalies", f"{total_anomalies}")
+
+st.divider()
+
+# Spend Trend
+st.subheader("Daily Cloud Spend Trend")
+if not filtered_daily.empty:
+    trend = (
+        filtered_daily.groupby(["charge_date", "provider_name"], as_index=False)["total_billed_cost_usd"]
+        .sum()
+        .pivot(index="charge_date", columns="provider_name", values="total_billed_cost_usd")
+        .fillna(0)
+    )
+    st.line_chart(trend)
+else:
+    st.info("No daily spend records available for the selected filters.")
+
+# Category Unit Economics
+st.subheader("Cross-Cloud Service Category Summary (Unit Economics)")
+if not cat_df.empty:
+    st.dataframe(cat_df, use_container_width=True, hide_index=True)
+
+# Anomalies Section
+st.subheader("Flagged Cost Anomalies (Z-Score >= 2.0)")
+if not anom_df.empty:
+    st.dataframe(anom_df, use_container_width=True, hide_index=True)
+else:
+    st.success("No cost anomalies detected.")
