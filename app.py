@@ -28,7 +28,7 @@ st.title("FinOpsFlow — Multi-Cloud Cost & Anomaly Engine")
 st.caption("Unified AWS & Azure Spend Analytics powered by FOCUS 1.0, DuckDB, and dbt")
 
 if not os.path.exists(DB_PATH):
-    st.error(f"DuckDB warehouse not found at `{DB_PATH}`. Run your ingestion and dbt pipeline first.")
+    st.error(f"DuckDB warehouse not found at `{DB_PATH}`. Run `python run_pipeline.py` first.")
     st.stop()
 
 # Load core datasets
@@ -41,15 +41,27 @@ st.sidebar.header("Filters")
 providers = sorted(daily_df["provider_name"].unique().tolist()) if not daily_df.empty else []
 selected_providers = st.sidebar.multiselect("Cloud Provider", providers, default=providers)
 
-if selected_providers and not daily_df.empty:
-    filtered_daily = daily_df[daily_df["provider_name"].isin(selected_providers)]
-else:
-    filtered_daily = daily_df
+severities = sorted(anom_df["severity"].unique().tolist()) if not anom_df.empty else []
+selected_severities = st.sidebar.multiselect("Anomaly Severity", severities, default=severities)
+
+filtered_daily = (
+    daily_df[daily_df["provider_name"].isin(selected_providers)]
+    if selected_providers and not daily_df.empty
+    else daily_df
+)
+filtered_anom = (
+    anom_df[
+        anom_df["provider_name"].isin(selected_providers)
+        & anom_df["severity"].isin(selected_severities)
+    ]
+    if not anom_df.empty and selected_providers and selected_severities
+    else anom_df
+)
 
 # KPI Row
 total_billed = filtered_daily["total_billed_cost_usd"].sum() if not filtered_daily.empty else 0.0
 total_effective = filtered_daily["total_effective_cost_usd"].sum() if not filtered_daily.empty else 0.0
-total_anomalies = len(anom_df) if not anom_df.empty else 0
+total_anomalies = len(filtered_anom) if not filtered_anom.empty else 0
 
 col1, col2, col3 = st.columns(3)
 col1.metric("Total Billed Spend (USD)", f"${total_billed:,.2f}")
@@ -71,14 +83,32 @@ if not filtered_daily.empty:
 else:
     st.info("No daily spend records available for the selected filters.")
 
-# Category Unit Economics
+# Category Unit Economics + Bar Chart
 st.subheader("Cross-Cloud Service Category Summary (Unit Economics)")
 if not cat_df.empty:
-    st.dataframe(cat_df, use_container_width=True, hide_index=True)
+    filtered_cat = (
+        cat_df[cat_df["provider_name"].isin(selected_providers)]
+        if selected_providers
+        else cat_df
+    )
+    chart_data = (
+        filtered_cat.groupby("service_category", as_index=False)["total_billed_usd"]
+        .sum()
+        .set_index("service_category")
+    )
+    st.bar_chart(chart_data)
+    st.dataframe(filtered_cat, use_container_width=True, hide_index=True)
 
-# Anomalies Section
+# Anomalies Section + CSV Export
 st.subheader("Flagged Cost Anomalies (Z-Score >= 2.0)")
-if not anom_df.empty:
-    st.dataframe(anom_df, use_container_width=True, hide_index=True)
+if not filtered_anom.empty:
+    st.dataframe(filtered_anom, use_container_width=True, hide_index=True)
+    csv_bytes = filtered_anom.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        label="Download Filtered Anomalies (CSV)",
+        data=csv_bytes,
+        file_name="finops_anomalies.csv",
+        mime="text/csv",
+    )
 else:
-    st.success("No cost anomalies detected.")
+    st.success("No cost anomalies match the selected filters.")
