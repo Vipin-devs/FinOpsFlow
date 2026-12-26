@@ -45,6 +45,7 @@ def main() -> None:
         ("5. Anomaly Detection Engine", [PYTHON, "src/anomaly/detect_anomalies.py"], ROOT),
         ("6. Alert Manager (JSON + MD)", [PYTHON, "src/anomaly/alert_manager.py"], ROOT),
         ("7. Anomaly Pipeline Unit Tests", [PYTHON, "tests/test_anomaly_pipeline.py"], ROOT),
+        ("8. Budget Forecast & Utilization", [PYTHON, "src/analytics/budget_forecast.py"], ROOT),
     ]
 
     for title, cmd, work_dir in steps:
