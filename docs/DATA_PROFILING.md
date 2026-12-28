@@ -55,7 +55,7 @@ Generated automatically by `src/ingestion/profile_raw_billing.py` prior to missi
 1. **Duplicate Removal:** Drop exact duplicate rows (`keep='first'`) so billing expenditure is never double-counted.
 2. **Null Monetary Cost Handling:** Drop rows where `UnblendedCost` or `CostInBillingCurrency` is `NaN`, logging exact dropped row counts for financial reconciliation.
 3. **Negative Cost Quarantine:** Separate negative cost rows (`< 0`) into an audit/credits log rather than silently corrupting positive usage aggregations.
-4. **Non-Critical Categorical Nulls:** Impute missing `product/region` or `MeterCategory` with `'unspecified'` so valid spend rows are preserved.
+4. **Non-Critical Categorical Nulls:** Fill missing MeterCategory and ResourceLocation values with "unspecified" to preserve valid spending records.
 4. Azure Parquet Data Quality Validation
 
 The cleaned Azure billing dataset was validated successfully.
@@ -67,3 +67,17 @@ The cleaned Azure billing dataset was validated successfully.
 - Missing MeterCategory values: 0
 
 All Azure data quality checks passed successfully.
+5. Final Azure Dataset Validation
+
+The cleaned Azure billing dataset was successfully generated and verified.
+
+- Total clean records: 49,398
+- Total columns: 10
+- Missing values: 0
+- Missing CostInBillingCurrency values: 0
+- Negative cost values: 0
+- Missing MeterCategory values: 0
+- Output format: Parquet
+- Output file: "data/processed/azure_billing_clean.parquet"
+
+Result: All Azure data quality checks passed successfully. The cleaned dataset is ready for downstream processing.
