@@ -1,7 +1,9 @@
 import os
 import pandas as pd
 
-PARQUET_PATH = os.path.join("data", "processed", "azure_billing_clean.parquet")
+PARQUET_PATH = os.path.join(
+    "data", "processed", "azure_billing_clean.parquet"
+)
 
 
 def test_azure_parquet_quality() -> None:
