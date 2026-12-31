@@ -112,3 +112,26 @@ if not filtered_anom.empty:
     )
 else:
     st.success("No cost anomalies match the selected filters.")
+st.divider()
+
+# 30-Day Budget Forecast Section
+st.subheader("30-Day Cloud Budget Forecast & Utilization")
+forecast_path = os.path.join("data", "processed", "budget_forecast.json")
+if os.path.exists(forecast_path):
+    import json
+    with open(forecast_path, "r", encoding="utf-8") as f:
+        forecast_data = json.load(f).get("forecasts", [])
+    if forecast_data:
+        forecast_df = pd.DataFrame(forecast_data)
+        st.dataframe(forecast_df, use_container_width=True, hide_index=True)
+        for row in forecast_data:
+            if row["status"] == "OVER_BUDGET":
+                st.warning(
+                    f"{row['provider']} is projected to exceed budget: "
+                    f"${row['projected_30d_usd']:,.2f} vs ${row['monthly_budget_usd']:,.2f} "
+                    f"({row['utilization_pct']}%)"
+                )
+    else:
+        st.info("No forecast entries found.")
+else:
+    st.info("Run `python run_pipeline.py` to generate the 30-day budget forecast.")
