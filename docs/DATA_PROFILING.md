@@ -81,3 +81,21 @@ The cleaned Azure billing dataset was successfully generated and verified.
 - Output file: "data/processed/azure_billing_clean.parquet"
 
 Result: All Azure data quality checks passed successfully. The cleaned dataset is ready for downstream processing.
+
+## 6. Azure Data Quality Validation Methodology
+
+The cleaned Azure billing dataset was validated using Python assertions.
+
+### Validation Checks
+
+1. *File Existence:* Verified that the cleaned Parquet file exists.
+2. *Record Count:* Checked that the dataset contains more than 45,000 records.
+3. *Missing Cost Values:* Verified that CostInBillingCurrency contains no null values.
+4. *Negative Costs:* Checked that no negative billing cost values exist.
+5. *Meter Category:* Verified that MeterCategory contains no missing values.
+
+### Validation Outcome
+
+All five validation checks passed successfully.
+
+The validated dataset is ready for downstream FinOpsFlow processing and FOCUS standardization.
